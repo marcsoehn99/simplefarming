@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Little Farm - Spec</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem; background: #f8f9fa; color: #1a1a2e; line-height: 1.7; }
+  h1 { color: #2d6a4f; border-bottom: 3px solid #52b788; padding-bottom: 0.5rem; }
+  h2 { color: #2d6a4f; margin-top: 2.5rem; border-bottom: 2px solid #b7e4c7; padding-bottom: 0.3rem; }
+  h3 { color: #40916c; }
+  h4 { color: #52b788; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #b7e4c7; padding: 0.5rem 0.75rem; text-align: left; }
+  th { background: #2d6a4f; color: white; }
+  tr:nth-child(even) { background: #d8f3dc; }
+  tr:hover { background: #b7e4c7; }
+  code { background: #e8e8e8; padding: 0.15rem 0.4rem; border-radius: 3px; font-size: 0.9em; }
+  pre { background: #1a1a2e; color: #d8f3dc; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+  pre code { background: none; color: inherit; }
+  strong { color: #2d6a4f; }
+  hr { border: none; border-top: 2px solid #b7e4c7; margin: 2rem 0; }
+</style>
+</head>
+<body>
+<div id="content"></div>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+const md = `# My Little Farm - Game Design Specification
+
+## Uebersicht
+
+**Genre:** Farm-Simulator
+**Engine:** Godot 4
+**Perspektive:** Top-Down 2D
+**Spieler:** Einzelspieler
+
+Der Spieler uebernimmt die Rolle eines Farmers, der seine Farm bewirtschaftet. Er bestellt Felder, pflanzt Samen, erntet Fruechte und kuemmert sich um seine Tiere.
+
+---
+
+## 1. Spielwelt
+
+### 1.1 Karte (TileMap)
+
+Die Spielwelt besteht aus einer zusammenhaengenden Karte mit folgenden Bereichen:
+
+| Bereich | Beschreibung |
+|---------|-------------|
+| **Farmhaus** | Zentrales Gebaeude. Hier kann der Spieler Items kaufen (Samen, Werkzeuge, Futter). |
+| **Farmland** | Offene Flaeche, die der Spieler mit der Hacke bearbeiten kann, um Acker-Tiles zu erstellen. |
+| **Tiergatter** | Eingezaeunter Bereich fuer Nutztiere (Kuehe, Huehner etc.). |
+| **Freier Hofbereich** | Bereich in dem sich frei laufende Tiere (Katze, Hund) bewegen. |
+
+### 1.2 Tile-Typen
+
+| Tile | Zustand | Beschreibung |
+|------|---------|-------------|
+| **Gras** | Standard | Normaler Boden, nicht bearbeitbar fuer Anbau. |
+| **Acker (gehackt)** | Leer | Mit Hacke bearbeiteter Boden, bereit fuer Samen. |
+| **Acker (bepflanzt)** | Wachsend | Samen gepflanzt, benoetigt Wasser. |
+| **Acker (bewaessert)** | Wachsend | Wurde gewaessert, Pflanze waechst. |
+| **Acker (erntereif)** | Bereit | Pflanze ist ausgewachsen und kann geerntet werden. |
+| **Acker (abgeerntet)** | Leer | Nach Ernte, kann erneut bepflanzt werden. |
+
+---
+
+## 2. Spieler
+
+### 2.1 Bewegung
+
+- Top-Down 8-Richtungen Bewegung (WASD / Pfeiltasten)
+- Laufanimation in 4 Richtungen (hoch, runter, links, rechts)
+- Kollision mit Gebaeuden, Zaeunen und Weltkanten
+
+### 2.2 Werkzeuge
+
+Der Spieler wechselt zwischen Werkzeugen per Hotbar (Tasten 1-5 oder Mausrad):
+
+| Werkzeug | Taste | Funktion |
+|----------|-------|----------|
+| **Hacke** | 1 | Gras-Tile -> Acker-Tile umwandeln |
+| **Giesskanne** | 2 | Bepflanztes Acker-Tile bewaessern |
+| **Samen** | 3 | Samen auf Acker-Tile pflanzen (Typ abhaengig vom ausgewaehlten Samen) |
+| **Hand** | 4 | Ernten, Tiere streicheln, mit NPCs interagieren |
+| **Futtereimer** | 5 | Tiere fuettern (mit geernteten Produkten) |
+
+### 2.3 Inventar
+
+- Einfaches Grid-Inventar (z.B. 4x4 Slots)
+- Jeder Slot haelt einen Item-Typ mit Anzahl (Stacking)
+- Items: Samen, geerntete Fruechte/Gemuese, Werkzeuge, Tierfutter
+- Inventar oeffnen/schliessen mit Taste (z.B. I oder Tab)
+
+---
+
+## 3. Farming-System
+
+### 3.1 Anbau-Zyklus
+
+\\\`\\\`\\\`
+Gras-Tile
+    |  [Hacke benutzen]
+    v
+Acker-Tile (leer)
+    |  [Samen pflanzen]
+    v
+Acker-Tile (bepflanzt) -- Pflanze erscheint als Sprite Stage 1
+    |  [Giesskanne benutzen]
+    v
+Acker-Tile (bewaessert) -- Pflanze waechst ueber Zeit
+    |  [Timer laeuft ab]
+    v
+Acker-Tile (erntereif) -- Pflanze Sprite Stage 3 (voll ausgewachsen)
+    |  [Hand benutzen / Ernten]
+    v
+Item landet im Inventar + Acker-Tile wird leer
+\\\`\\\`\\\`
+
+### 3.2 Pflanzenarten
+
+| Pflanze | Samen-Preis | Wachstumszeit | Ernte-Ertrag | Verkaufspreis |
+|---------|-------------|---------------|--------------|---------------|
+| **Karotte** | 5 Muenzen | 30 Sekunden | 1-2 Karotten | 10 Muenzen |
+| **Tomate** | 8 Muenzen | 45 Sekunden | 1-3 Tomaten | 15 Muenzen |
+| **Weizen** | 3 Muenzen | 20 Sekunden | 2-4 Weizen | 6 Muenzen |
+| **Kohl** | 10 Muenzen | 60 Sekunden | 1 Kohl | 25 Muenzen |
+| **Erdbeere** | 12 Muenzen | 50 Sekunden | 2-3 Erdbeeren | 20 Muenzen |
+| **Mais** | 6 Muenzen | 40 Sekunden | 1-2 Mais | 12 Muenzen |
+
+### 3.3 Bewaesserung
+
+- Ohne Wasser waechst die Pflanze nicht (Timer pausiert)
+- Bewaesserung haelt fuer einen Wachstumszyklus
+- Visueller Indikator: nasser/dunkler Boden wenn bewaessert
+- Optional spaeter: Regen-Events die automatisch bewaessern
+
+---
+
+## 4. Tier-System
+
+### 4.1 Tier-Kategorien
+
+#### Gatter-Tiere (eingezaeunt)
+
+| Tier | Kaufpreis | Futter | Futter-Intervall | Produkt |
+|------|-----------|--------|------------------|---------|
+| **Kuh** | 100 Muenzen | Weizen, Mais | alle 90 Sek. | Milch (30 Muenzen) |
+| **Huhn** | 50 Muenzen | Weizen, Karotte | alle 60 Sek. | Ei (15 Muenzen) |
+| **Schaf** | 80 Muenzen | Weizen, Kohl | alle 120 Sek. | Wolle (25 Muenzen) |
+
+#### Frei laufende Hoftiere
+
+| Tier | Kaufpreis | Futter | Futter-Intervall | Besonderheit |
+|------|-----------|--------|------------------|-------------|
+| **Hofkatze** | 30 Muenzen | Milch | alle 120 Sek. | Will gestreichelt werden (alle 60 Sek.) |
+| **Hofhund** | 30 Muenzen | Beliebig | alle 90 Sek. | Will gestreichelt werden (alle 60 Sek.) |
+
+### 4.2 Tier-Verhalten
+
+- **Bewegung:** Zufaellige Bewegung (Random Walk) innerhalb ihres Bereichs
+- **Idle:** Tiere bleiben zwischendurch stehen und haben Idle-Animationen
+- **Hunger-Indikator:** Sprechblase mit Ausrufezeichen / Futter-Icon wenn hungrig
+- **Streichel-Indikator:** Herz-Sprechblase wenn gestreichelt werden will (nur Katze/Hund)
+- **Zufriedenheit:** Tiere die gefuettert und gestreichelt werden produzieren zuverlaessig Items. Vernachlaessigte Tiere produzieren weniger.
+
+### 4.3 Fuetterung
+
+- Spieler waehlt Futtereimer aus und interagiert mit dem Tier
+- Es wird automatisch ein passendes Item aus dem Inventar verwendet
+- Wenn kein passendes Futter vorhanden: Hinweis-Nachricht anzeigen
+- Geerntete Fruechte/Gemuese dienen direkt als Tierfutter
+
+### 4.4 Streicheln (Katze & Hund)
+
+- Spieler waehlt Hand-Werkzeug und interagiert mit dem Tier
+- Kurze Streichel-Animation + Herz-Partikel
+- Zufriedenheitswert steigt
+
+---
+
+## 5. Farmhaus / Shop
+
+### 5.1 Interaktion
+
+- Spieler geht zum Farmhaus und drueckt Interaktionstaste (z.B. E)
+- Shop-UI oeffnet sich als Overlay
+
+### 5.2 Shop-Angebot
+
+| Kategorie | Items |
+|-----------|-------|
+| **Samen** | Karotte, Tomate, Weizen, Kohl, Erdbeere, Mais |
+| **Tiere** | Kuh, Huhn, Schaf, Katze, Hund |
+| **Verkaufen** | Spieler kann geerntete Produkte und Tier-Produkte hier verkaufen |
+
+### 5.3 Waehrung
+
+- Einzige Waehrung: **Muenzen**
+- Startkapital: 50 Muenzen
+- Anzeige: oben rechts im HUD permanent sichtbar
+
+---
+
+## 6. UI / HUD
+
+### 6.1 HUD-Elemente (immer sichtbar)
+
+\\\`\\\`\\\`
++--------------------------------------------------+
+| [Muenzen: 50]                    [Uhrzeit/Tag]   |
+|                                                    |
+|                                                    |
+|                   SPIELWELT                        |
+|                                                    |
+|                                                    |
+| [1:Hacke] [2:Kanne] [3:Samen] [4:Hand] [5:Futter]|
++--------------------------------------------------+
+\\\`\\\`\\\`
+
+- **Muenzenanzeige:** Oben links
+- **Tag/Zeit-Anzeige:** Oben rechts (optional: Tag-Nacht-Zyklus)
+- **Hotbar:** Unten mittig, zeigt die 5 Werkzeug-Slots
+- **Aktives Werkzeug:** Hervorgehoben in der Hotbar
+
+### 6.2 Popups / Overlays
+
+| UI-Element | Trigger | Inhalt |
+|------------|---------|--------|
+| **Inventar** | I oder Tab | Grid mit allen Items |
+| **Shop** | E am Farmhaus | Kauf/Verkauf-Interface |
+| **Dialog** | Interaktion mit Hinweisen | Textbox unten am Bildschirm |
+
+---
+
+## 7. Spielmechanik-Details
+
+### 7.1 Zeit-System
+
+- Spielzeit laeuft kontinuierlich (1 Spielminute = ca. 1 reale Sekunde)
+- Pflanzen-Wachstum und Tier-Hunger basieren auf Spielzeit-Timern
+- Optional spaeter: Tag-Nacht-Zyklus mit visuellen Aenderungen
+
+### 7.2 Interaktions-Reichweite
+
+- Spieler kann nur mit Objekten interagieren, die innerhalb von 1-2 Tiles Entfernung sind
+- Visueller Hinweis (z.B. Highlight) wenn ein Objekt in Reichweite ist
+
+### 7.3 Spielfortschritt
+
+- Kein festes Endziel (Sandbox)
+- Fortschritt = groessere Farm, mehr Tiere, mehr Geld
+- Optional spaeter: Achievements / Meilensteine
+
+---
+
+## 8. Technische Architektur (Godot 4)
+
+### 8.1 Szenen-Struktur
+
+\\\`\\\`\\\`
+Main (Node2D)
++-- World (Node2D)
+|   +-- TileMapLayer          # Boden, Gras, Wege
+|   +-- FarmTiles (Node2D)    # Dynamisch erstellte Acker-Tiles
+|   +-- Buildings (Node2D)    # Farmhaus, Zaun, Gatter
+|   +-- Animals (Node2D)      # Alle Tier-Instanzen
+|   +-- Player (CharacterBody2D)
++-- Camera2D                  # Folgt dem Spieler
++-- UI (CanvasLayer)
+    +-- HUD
+    +-- InventoryPanel
+    +-- ShopPanel
+    +-- DialogBox
+\\\`\\\`\\\`
+
+### 8.2 Wichtige Scripts
+
+| Script | Verantwortung |
+|--------|--------------|
+| player.gd | Bewegung, Werkzeug-Wechsel, Interaktion |
+| farm_tile.gd | Zustand eines einzelnen Acker-Tiles |
+| plant.gd | Wachstums-Timer, Sprite-Wechsel je nach Wachstumsstufe |
+| animal.gd | Basis-Script fuer alle Tiere (Bewegung, Hunger, Fuetterung) |
+| pen_animal.gd | Erweitert animal.gd fuer Gatter-Tiere (Produktion) |
+| pet_animal.gd | Erweitert animal.gd fuer Hoftiere (Streichel-Mechanik) |
+| inventory.gd | Inventar-Verwaltung |
+| shop.gd | Kauf/Verkauf-Logik |
+| game_manager.gd | Autoload: Spielzeit, Muenzen, globaler Zustand |
+| item_database.gd | Autoload: Alle Item-Definitionen (Resource-basiert) |
+
+### 8.3 Resources
+
+- **ItemResource:** Custom Resource fuer Items (Name, Icon, Typ, Preis, Beschreibung)
+- **AnimalResource:** Custom Resource fuer Tiere (Name, Sprites, Futter-Typen, Intervalle)
+- **PlantResource:** Custom Resource fuer Pflanzen (Name, Wachstumsphasen-Sprites, Timer, Ertrag)
+
+### 8.4 Signals (Events)
+
+| Signal | Emitter | Beschreibung |
+|--------|---------|-------------|
+| tool_used(tool, position) | Player | Spieler benutzt Werkzeug an Position |
+| tile_state_changed(tile, new_state) | FarmTile | Acker-Tile aendert Zustand |
+| plant_grown(plant) | Plant | Pflanze ist erntereif |
+| animal_hungry(animal) | Animal | Tier ist hungrig |
+| animal_wants_pet(animal) | PetAnimal | Hoftier will gestreichelt werden |
+| item_added(item, count) | Inventory | Item zum Inventar hinzugefuegt |
+| coins_changed(new_amount) | GameManager | Muenzenstand aendert sich |
+
+---
+
+## 9. Asset-Anforderungen
+
+### 9.1 Sprites (16x16 oder 32x32 Pixel)
+
+- **Spieler:** 4 Richtungen x 3 Frames Walk-Animation + Idle + Werkzeug-Animationen
+- **Tiles:** Gras, Acker (trocken), Acker (nass), Farmhaus, Zaun, Gatter, Weg
+- **Pflanzen:** Je Pflanze 3 Wachstumsstufen-Sprites
+- **Tiere:** Je Tier 4 Richtungen x 2 Frames Walk + Idle
+- **Items:** Icons fuer alle Samen, Fruechte, Werkzeuge, Tierprodukte
+- **UI:** Hotbar, Inventar-Hintergrund, Shop-Fenster, Buttons, Muenz-Icon
+
+### 9.2 Audio (optional fuer spaeter)
+
+- Hintergrundmusik (loopend, entspannt)
+- SFX: Hacken, Giessen, Ernten, Tier-Laute, Kauf-Sound, UI-Klicks
+
+---
+
+## 10. Umsetzungsreihenfolge (Vorschlag)
+
+| Phase | Aufgabe | Abhaengigkeit |
+|-------|---------|---------------|
+| **1** | Spieler-Bewegung + Kamera | - |
+| **2** | TileMap + Welt-Layout | - |
+| **3** | Hacke-Werkzeug: Gras -> Acker | Phase 1+2 |
+| **4** | Samen pflanzen + Wachstums-System | Phase 3 |
+| **5** | Giesskanne + Ernte | Phase 4 |
+| **6** | Inventar-System | Phase 1 |
+| **7** | Item-Database + Resources | Phase 6 |
+| **8** | Shop (Farmhaus) | Phase 6+7 |
+| **9** | Tier-System (Bewegung, Hunger) | Phase 2 |
+| **10** | Fuetterung + Streicheln | Phase 6+9 |
+| **11** | Tier-Produktion (Milch, Eier) | Phase 9+10 |
+| **12** | HUD + UI Polish | Phase 6+8 |
+| **13** | Balancing + Polishing | Alle |
+`;
+
+document.getElementById('content').innerHTML = marked.parse(md);
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+[gd_scene load_steps=9 format=3 uid="uid://dx6qm7ujg2eor"]
+
+[ext_resource type="Script" path="res://scripts/world.gd" id="1_world"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://scripts/inventory_ui.gd" id="4_inv"]
+[ext_resource type="Script" path="res://scripts/shop.gd" id="5_shop"]
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="6_touch"]
+[ext_resource type="Script" path="res://scripts/minimap.gd" id="7_map"]
+
+[sub_resource type="TileSet" id="TileSet_ground"]
+tile_size = Vector2i(128, 128)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
+radius = 48.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_interact"]
+size = Vector2(128, 128)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_world")
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+tile_set = SubResource("TileSet_ground")
+
+[node name="FarmTiles" type="Node2D" parent="."]
+
+[node name="Buildings" type="Node2D" parent="."]
+
+[node name="Animals" type="Node2D" parent="."]
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(896, 2304)
+script = ExtResource("2_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="Player"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("CircleShape2D_player")
+
+[node name="InteractionArea" type="Area2D" parent="Player"]
+
+[node name="InteractionShape" type="CollisionShape2D" parent="Player/InteractionArea"]
+position = Vector2(0, -64)
+shape = SubResource("RectangleShape2D_interact")
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+limit_left = 0
+limit_top = 0
+limit_right = 8192
+limit_bottom = 8192
+
+[node name="UI" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")
+
+[node name="TopBar" type="HBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 40.0
+grow_horizontal = 2
+
+[node name="CoinsLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Muenzen: 50"
+
+[node name="TimeLabel" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+text = "Tag 1  00:00"
+
+[node name="BottomBar" type="HBoxContainer" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -70.0
+grow_horizontal = 2
+grow_vertical = 0
+alignment = 1
+
+[node name="Hotbar" type="HBoxContainer" parent="UI/BottomBar"]
+layout_mode = 2
+
+[node name="BagButton" type="Button" parent="UI/BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(70, 60)
+text = "Beutel"
+
+[node name="MapButton" type="Button" parent="UI/BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(70, 60)
+text = "Map"
+
+[node name="InventoryUI" type="Control" parent="UI"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -200.0
+offset_right = 200.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_inv")
+
+[node name="Panel" type="PanelContainer" parent="UI/InventoryUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GridContainer" type="GridContainer" parent="UI/InventoryUI/Panel"]
+layout_mode = 2
+columns = 4
+
+[node name="ShopUI" type="Control" parent="UI"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -200.0
+offset_right = 250.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_shop")
+
+[node name="ShopPanel" type="PanelContainer" parent="UI/ShopUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Tabs" type="TabContainer" parent="UI/ShopUI/ShopPanel"]
+layout_mode = 2
+
+[node name="Kaufen" type="VBoxContainer" parent="UI/ShopUI/ShopPanel/Tabs"]
+layout_mode = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="UI/ShopUI/ShopPanel/Tabs/Kaufen"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BuyList" type="VBoxContainer" parent="UI/ShopUI/ShopPanel/Tabs/Kaufen/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Verkaufen" type="VBoxContainer" parent="UI/ShopUI/ShopPanel/Tabs"]
+layout_mode = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="UI/ShopUI/ShopPanel/Tabs/Verkaufen"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SellList" type="VBoxContainer" parent="UI/ShopUI/ShopPanel/Tabs/Verkaufen/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MapUI" type="Control" parent="UI"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -280.0
+offset_right = 280.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_map")
+
+[node name="Panel" type="PanelContainer" parent="UI/MapUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleLabel" type="Label" parent="UI/MapUI/Panel"]
+layout_mode = 2
+offset_bottom = 30.0
+text = "FARM MAP  (M = schliessen)"
+horizontal_alignment = 1
+
+[node name="MapTexture" type="TextureRect" parent="UI/MapUI/Panel"]
+layout_mode = 2
+offset_top = 30.0
+stretch_mode = 5
+
+[node name="Legend" type="VBoxContainer" parent="UI/MapUI/Panel"]
+layout_mode = 2
+offset_top = 30.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -130.0
+
+[node name="L1" type="Label" parent="UI/MapUI/Panel/Legend"]
+layout_mode = 2
+text = "Rot = Farmhaus"
+add_theme_font_size_override/font_size = 12
+
+[node name="L2" type="Label" parent="UI/MapUI/Panel/Legend"]
+layout_mode = 2
+text = "Hellgruen = Farmland"
+add_theme_font_size_override/font_size = 12
+
+[node name="L3" type="Label" parent="UI/MapUI/Panel/Legend"]
+layout_mode = 2
+text = "Braun = Zaun/Acker"
+add_theme_font_size_override/font_size = 12
+
+[node name="L4" type="Label" parent="UI/MapUI/Panel/Legend"]
+layout_mode = 2
+text = "Gelb = Tiere"
+add_theme_font_size_override/font_size = 12
+
+[node name="L5" type="Label" parent="UI/MapUI/Panel/Legend"]
+layout_mode = 2
+text = "ROT = Du (Spieler)"
+add_theme_font_size_override/font_size = 12
+
+[node name="CloseButton" type="Button" parent="UI/MapUI/Panel"]
+layout_mode = 2
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -60.0
+offset_bottom = 30.0
+text = "X"
+
+[node name="TouchControls" type="Control" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_touch")
